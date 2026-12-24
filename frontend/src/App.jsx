@@ -33,6 +33,7 @@ function Protected({ children }) {
     : <Navigate to="/login" />;
 }
 
+
 function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,7 +47,6 @@ function Layout({ children }) {
   const links = [
     ["/dashboard", "Dashboard", LayoutDashboard],
     ["/leads", "All Leads", Users],
-    ["/add-lead", "Add Lead", UserPlus],
     ["/followups", "Follow-ups", CalendarDays]
   ];
 
@@ -79,6 +79,7 @@ function Layout({ children }) {
             <p>Workspace</p>
             <h3>Customer Relationship Management</h3>
           </div>
+
           <div className="avatar">
             {(JSON.parse(localStorage.getItem("crm_user") || "{}").name || "A")[0]}
           </div>
@@ -89,6 +90,7 @@ function Layout({ children }) {
     </div>
   );
 }
+
 
 function Login() {
   const [email, setEmail] = useState("admin@crm.com");
@@ -195,6 +197,7 @@ function Dashboard() {
   );
 }
 
+
 function Leads() {
   const [leads, setLeads] = useState([]);
   const [search, setSearch] = useState("");
@@ -207,13 +210,21 @@ function Leads() {
 
   const remove = async id => {
     if (!window.confirm("Delete this lead?")) return;
+
     await api.delete(`/leads/${id}`);
     load();
   };
 
   const filtered = leads.filter(lead =>
-    [lead.customerName, lead.company, lead.email]
-      .some(value => value?.toLowerCase().includes(search.toLowerCase()))
+    [
+      lead.customerName,
+      lead.company,
+      lead.email,
+      lead.mobile,
+      lead.interestedService
+    ].some(value =>
+      value?.toLowerCase().includes(search.toLowerCase())
+    )
   );
 
   return (
@@ -223,6 +234,7 @@ function Leads() {
           <h1>All Leads</h1>
           <p>Manage and track your customer relationships.</p>
         </div>
+
         <Link className="primary button-link" to="/add-lead">
           <Plus size={17} /> Add Lead
         </Link>
@@ -231,6 +243,7 @@ function Leads() {
       <div className="panel">
         <div className="table-toolbar">
           <h3>Lead Directory ({filtered.length})</h3>
+
           <div className="search">
             <Search size={17} />
             <input
@@ -248,30 +261,46 @@ function Leads() {
                 <th>Customer</th>
                 <th>Company</th>
                 <th>Email</th>
+                <th>Contact Number</th>
                 <th>Service</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
+
             <tbody>
               {filtered.map(lead => (
                 <tr key={lead._id}>
-                  <td><strong>{lead.customerName}</strong></td>
+                  <td>
+                    <strong>{lead.customerName}</strong>
+                  </td>
+
                   <td>{lead.company || "-"}</td>
+
                   <td>{lead.email || "-"}</td>
+
+                  <td>{lead.mobile || "-"}</td>
+
                   <td>{lead.interestedService || "-"}</td>
+
                   <td>
                     <Status status={lead.status} />
                   </td>
+
                   <td>
                     <div className="actions">
                       <Link to={`/leads/${lead._id}`} title="View">
                         <Eye size={17} />
                       </Link>
+
                       <Link to={`/edit-lead/${lead._id}`} title="Edit">
                         <Pencil size={17} />
                       </Link>
-                      <button onClick={() => remove(lead._id)} title="Delete">
+
+                      <button
+                        onClick={() => remove(lead._id)}
+                        title="Delete"
+                      >
                         <Trash2 size={17} />
                       </button>
                     </div>
@@ -280,7 +309,11 @@ function Leads() {
               ))}
 
               {!filtered.length && (
-                <tr><td colSpan="6" className="empty">No leads found.</td></tr>
+                <tr>
+                  <td colSpan="7" className="empty">
+                    No leads found.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -289,6 +322,7 @@ function Leads() {
     </>
   );
 }
+
 
 function Status({ status }) {
   return <span className={`status ${status.toLowerCase()}`}>{status}</span>;
